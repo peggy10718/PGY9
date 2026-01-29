@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>抽籤籤筒（精緻版）</title>
+  <style>
+    :root{
+      --bg1:#070a14;
+      --bg2:#0b1020;
+      --card: rgba(255,255,255,.055);
+      --border: rgba(255,255,255,.12);
+      --gold1:#f7d47a;
+      --gold2:#c99a3b;
+      --red1:#c0182b;
+      --red2:#6b0c16;
+      --red3:#ff3a50;
+      --paper1:#fff8e8;
+      --paper2:#f2d6a2;
+      --ink:#2a1a12;
+      --shadow: 0 18px 55px rgba(0,0,0,.45);
+      --radius: 20px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color:#eef1ff;
+      min-height:100svh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      background:
+        radial-gradient(1200px 720px at 50% 8%, #1a2a5a 0%, var(--bg2) 55%, var(--bg1) 100%);
+    }
+
+    .wrap{
+      width:min(1020px, 100%);
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:20px;
+    }
+    @media (max-width: 920px){
+      .wrap{ grid-template-columns: 1fr; }
+    }
+
+    .panel{
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:18px;
+      position:relative;
+      overflow:hidden;
+    }
+    .title{
+      margin:0 0 8px;
+      font-size:22px;
+      font-weight:900;
+      letter-spacing:.4px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .hint{
+      margin:0 0 14px;
+      font-size:14px;
+      line-height:1.6;
+      opacity:.86;
+    }
+
+    /* 舞台 */
+    .stage{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:460px;
+      position:relative;
+      user-select:none;
+      touch-action:none;
+    }
+
+    /* 籤筒容器 */
+    .tubeWrap{
+      position:relative;
+      width: 320px;
+      height: 440px;
+      cursor:pointer;
+      transform-origin: 50% 74%;
+      filter: drop-shadow(0 24px 26px rgba(0,0,0,.38));
+    }
+
+    /* 出籤光 */
+    .glow{
+      position:absolute;
+      inset:-30%;
+      pointer-events:none;
+      opacity:0;
+      transition: opacity .25s ease;
+      background:
+        radial-gradient(360px 260px at 50% 30%, rgba(247,212,122,.22), transparent 65%),
+        radial-gradient(560px 420px at 50% 40%, rgba(255,255,255,.07), transparent 72%);
+    }
+    .revealed .glow{ opacity:1; }
+
+    /* ===== 籤筒本體（更像寺廟紅金） ===== */
+    .tube{
+      position:absolute;
+      inset:0;
+    }
+
+    /* 口沿（厚重金邊） */
+    .rim{
+      position:absolute;
+      left: 22px;
+      right: 22px;
+      top: 22px;
+      height: 92px;
+      border-radius: 58px;
+      background:
+        linear-gradient(90deg, #5b3b12, var(--gold2), var(--gold1), var(--gold2), #5b3b12);
+      border: 1px solid rgba(255,255,255,.18);
+      box-shadow:
+        inset 0 10px 18px rgba(255,255,255,.16),
+        inset 0 -18px 28px rgba(0,0,0,.34),
+        0 12px 20px rgba(0,0,0,.22);
+    }
+    .rim:before{
+      content:"";
+      position:absolute;
+      inset: 16px 18px;
+      border-radius: 52px;
+      background:
+        radial-gradient(180px 60px at 50% 35%, rgba(255,255,255,.36), rgba(0,0,0,.08) 55%, rgba(0,0,0,.38) 100%);
+      border: 1px solid rgba(0,0,0,.12);
+    }
+
+    /* 口內（暗，不露籤） */
+    .mouth{
+      position:absolute;
+      left: 62px;
+      right: 62px;
+      top: 48px;
+      height: 48px;
+      border-radius: 40px;
+      background:
+        radial-gradient(140px 40px at 50% 30%, rgba(255,255,255,.06), rgba(0,0,0,.70) 70%, rgba(0,0,0,.85) 100%);
+      filter: blur(.1px);
+      opacity:.96;
+    }
+
+    /* 主體（紅漆立體） */
+    .body{
+      position:absolute;
+      left: 34px;
+      right: 34px;
+      top: 98px;
+      bottom: 34px;
+      border-radius: 60px;
+      background:
+        linear-gradient(90deg,
+          rgba(0,0,0,.35) 0%,
+          rgba(255,255,255,.10) 10%,
+          var(--red2) 22%,
+          var(--red1) 48%,
+          var(--red3) 60%,
+          var(--red1) 74%,
+          var(--red2) 92%,
+          rgba(0,0,0,.36) 100%);
+      border: 1px solid rgba(255,255,255,.14);
+      overflow:hidden;
+    }
+    /* 漆面光澤與細紋 */
+    .body:before{
+      content:"";
+      position:absolute;
+      inset:-20%;
+      background:
+        radial-gradient(260px 380px at 30% 30%, rgba(255,255,255,.14), transparent 60%),
+        radial-gradient(280px 420px at 70% 55%, rgba(0,0,0,.20), transparent 62%),
+        repeating-linear-gradient(110deg, rgba(255,255,255,.05) 0, rgba(255,255,255,.01) 18px);
+      opacity:.55;
+      pointer-events:none;
+      mix-blend-mode: overlay;
+    }
+    /* 底座陰影感 */
+    .base{
+      position:absolute;
+      left: 62px;
+      right: 62px;
+      bottom: 30px;
+      height: 70px;
+      border-radius: 36px;
+      background: radial-gradient(160px 70px at 50% 25%, rgba(0,0,0,.05), rgba(0,0,0,.35) 75%);
+      opacity:.45;
+      pointer-events:none;
+    }
+
+    /* 金色腰封（有「廟」味） */
+    .band{
+      position:absolute;
+      left: 44px;
+      right: 44px;
+      top: 220px;
+      height: 100px;
+      border-radius: 26px;
+      background:
+        linear-gradient(90deg, #624112, var(--gold2), var(--gold1), var(--gold2), #624112);
+      border: 1px solid rgba(255,255,255,.18);
+      box-shadow:
+        inset 0 10px 18px rgba(255,255,255,.18),
+        inset 0 -16px 24px rgba(0,0,0,.28),
+        0 10px 18px rgba(0,0,0,.22);
+      overflow:hidden;
+    }
+    .band:before{
+      content:"";
+      position:absolute;
+      inset:-50%;
+      background:
+        radial-gradient(340px 220px at 35% 40%, rgba(255,255,255,.22), transparent 60%),
+        repeating-linear-gradient(120deg, rgba(255,255,255,.10) 0, rgba(255,255,255,.02) 16px);
+      transform: rotate(8deg);
+      opacity:.52;
+      pointer-events:none;
+    }
+    .seal{
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform: translate(-50%,-50%);
+      width: 70px;
+      height: 70px;
+      border-radius: 24px;
+      background: rgba(0,0,0,.18);
+      border: 1px solid rgba(255,255,255,.16);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:1000;
+      letter-spacing:2px;
+      color: rgba(255,255,255,.90);
+      text-shadow: 0 2px 12px rgba(0,0,0,.42);
+    }
+
+    /* 筒內「假動態」：暗影起伏（看起來像裡面有籤在晃） */
+    .innerMotion{
+      position:absolute;
+      left: 74px;
+      right: 74px;
+      top: 54px;
+      height: 70px;
+      border-radius: 44px;
+      background:
+        radial-gradient(140px 48px at 50% 30%, rgba(255,255,255,.06), rgba(0,0,0,.65) 65%, rgba(0,0,0,.88) 100%);
+      opacity:.0;
+      pointer-events:none;
+      transition: opacity .18s ease;
+      mix-blend-mode: screen;
+    }
+    .shaking .innerMotion{ opacity:.25; }
+
+    /* 抽出的籤（只有出籤才出現） */
+    .drawn{
+      position:absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 30px;
+      width: 58px;
+      height: 0px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, var(--paper1), var(--paper2));
+      border: 1px solid rgba(0,0,0,.14);
+      box-shadow: 0 16px 24px rgba(0,0,0,.24);
+      opacity:0;
+      pointer-events:none;
+    }
+    .drawn:before{
+      content:"";
+      position:absolute;
+      top:-12px;
+      left:50%;
+      transform:translateX(-50%);
+      width: 78px;
+      height: 28px;
+      border-radius: 18px;
+      background: linear-gradient(90deg, #7a4a16, var(--gold1), #7a4a16);
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: inset 0 6px 10px rgba(255,255,255,.18);
+    }
+    .drawn .mark{
+      position:absolute;
+      top: 48px;
+      left:50%;
+      transform:translateX(-50%);
+      font-weight:1000;
+      font-size:16px;
+      letter-spacing:1px;
+      color:#7a4a16;
+      opacity:.92;
+    }
+
+    /* 搖動動畫 */
+    @keyframes shake {
+      0%{ transform: rotate(0deg) translate(0,0); }
+      20%{ transform: rotate(-2.0deg) translate(-2px, 1px); }
+      40%{ transform: rotate(2.4deg) translate(2px, -1px); }
+      60%{ transform: rotate(-3.0deg) translate(-2px, 1px); }
+      80%{ transform: rotate(3.2deg) translate(2px, -1px); }
+      100%{ transform: rotate(0deg) translate(0,0); }
+    }
+    .shaking .tubeWrap{ animation: shake .34s infinite; }
+
+    /* 出籤動畫 */
+    @keyframes pullOut {
+      0%{ height: 0px; opacity:0; }
+      18%{ opacity:1; }
+      65%{ height: 330px; opacity:1; }
+      100%{ height: 295px; opacity:1; }
+    }
+    .revealed .drawn{ animation: pullOut .86s ease-out forwards; }
+
+    /* 右側籤文卡 */
+    .fortuneCard{
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid var(--border);
+      padding:16px;
+    }
+    .fortuneHead{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:10px;
+    }
+    .fortuneNo{
+      font-weight:1000;
+      font-size:16px;
+      color: var(--gold1);
+      letter-spacing:.5px;
+    }
+    .fortuneType{
+      font-size:13px;
+      opacity:.86;
+    }
+    .fortuneText{
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: 14px;
+      padding:14px;
+      line-height:1.85;
+      min-height: 190px;
+      font-size:16px;
+      white-space:pre-line;
+    }
+
+    .btnRow{
+      display:flex;
+      gap:10px;
+      margin-top:12px;
+      flex-wrap:wrap;
+    }
+    button{
+      appearance:none;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.07);
+      color:#eef1ff;
+      padding:10px 12px;
+      border-radius: 14px;
+      cursor:pointer;
+      font-weight:800;
+      letter-spacing:.2px;
+      transition:.15s transform, .15s background, .15s opacity;
+    }
+    button:hover{ background: rgba(255,255,255,.11); }
+    button:active{ transform: translateY(1px); }
+    .ghost{ opacity:.92; }
+
+    /* 小提示（不搶戲） */
+    .tooltip{
+      position:absolute;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size:12px;
+      opacity:.86;
+      padding:8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.25);
+      backdrop-filter: blur(6px);
+      pointer-events:none;
+      transition: opacity .2s ease;
+      white-space:nowrap;
+    }
+    .revealed .tooltip{ opacity:0; }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <section class="panel">
+      <h1 class="title">🎋 抽一支籤</h1>
+      <p class="hint">按住籤筒搖一搖，放開就出籤。放心：籤都乖乖待在筒內，沒有人會裸奔。</p>
+
+      <div class="stage" id="stage">
+        <div class="glow"></div>
+
+        <div class="tubeWrap" id="tubeWrap" role="button" tabindex="0" aria-label="按住籤筒搖籤">
+          <div class="tube">
+            <div class="rim"></div>
+            <div class="mouth"></div>
+            <div class="innerMotion"></div>
+
+            <div class="body"></div>
+            <div class="band"><div class="seal">福</div></div>
+            <div class="base"></div>
+
+            <div class="drawn" id="drawn">
+              <div class="mark">籤</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tooltip">按住搖一搖｜放開出籤</div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="fortuneCard">
+        <div class="fortuneHead">
+          <div class="fortuneNo" id="fortuneNo">尚未出籤</div>
+          <div class="fortuneType" id="fortuneType">—</div>
+        </div>
+        <div class="fortuneText" id="fortuneText">先按住籤筒搖一下，讓今天的你抽到一句剛剛好的話。</div>
+
+        <div class="btnRow">
+          <button class="ghost" id="copyBtn">複製籤文</button>
+          <button class="ghost" id="againBtn">再抽一次</button>
+          <button class="ghost" id="resetBtn">重置</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // ✅ 籤文在這裡換
+    const fortunes = [
+      { no: "第 01 籤", type: "暖心上上籤", text: "今天的你，已經很努力了。\n把自己照顧好，也是一種了不起的善良。" },
+      { no: "第 02 籤", type: "溫柔上籤", text: "慢一點沒關係。\n重要的是，你沒有放棄走在路上。" },
+      { no: "第 03 籤", type: "陪伴中籤", text: "你給出的那句『我在』，\n可能正是別人撐下去的理由。" },
+      { no: "第 04 籤", type: "希望上籤", text: "一點點善意不會太小。\n小到剛好能被收進心裡，長成勇氣。" },
+      { no: "第 05 籤", type: "日常吉籤", text: "把今天過好，就是最好的祝福。\n剩下的，交給時間慢慢安排。" },
+    ];
+
+    const stage = document.getElementById("stage");
+    const tubeWrap = document.getElementById("tubeWrap");
+
+    const fortuneNo = document.getElementById("fortuneNo");
+    const fortuneType = document.getElementById("fortuneType");
+    const fortuneText = document.getElementById("fortuneText");
+
+    const copyBtn = document.getElementById("copyBtn");
+    const againBtn = document.getElementById("againBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    let shaking = false;
+    let revealed = false;
+    let pressStartAt = 0;
+
+    function startShake(){
+      if(revealed) return;
+      shaking = true;
+      pressStartAt = Date.now();
+      stage.classList.add("shaking");
+    }
+
+    function stopShakeAndDraw(){
+      if(revealed) return;
+      shaking = false;
+      stage.classList.remove("shaking");
+      drawFortune();
+    }
+
+    function resetAll(){
+      revealed = false;
+      stage.classList.remove("revealed");
+      fortuneNo.textContent = "尚未出籤";
+      fortuneType.textContent = "—";
+      fortuneText.textContent = "先按住籤筒搖一下，讓今天的你抽到一句剛剛好的話。";
+      // 讓再次出籤動畫能重播
+      const drawn = document.getElementById("drawn");
+      drawn.style.height = "0px";
+      drawn.style.opacity = "0";
+      // 強制 reflow
+      void drawn.offsetHeight;
+      drawn.style.height = "";
+      drawn.style.opacity = "";
+    }
+
+    function drawFortune(){
+      if(revealed) return;
+      revealed = true;
+
+      const f = fortunes[Math.floor(Math.random()*fortunes.length)];
+      fortuneNo.textContent = f.no;
+      fortuneType.textContent = f.type;
+      fortuneText.textContent = f.text;
+
+      stage.classList.add("revealed");
+    }
+
+    // ✅ 只用籤筒互動：按住→搖，放開→出籤
+    tubeWrap.addEventListener("mousedown", (e) => { e.preventDefault(); startShake(); });
+    window.addEventListener("mouseup", () => { if(shaking) stopShakeAndDraw(); });
+
+    tubeWrap.addEventListener("touchstart", (e) => { e.preventDefault(); startShake(); }, { passive:false });
+    window.addEventListener("touchend", () => { if(shaking) stopShakeAndDraw(); });
+
+    // 鍵盤（無障礙）：Enter/Space 直接出籤
+    tubeWrap.addEventListener("keydown", (e) => {
+      if(e.key === "Enter" || e.key === " "){
+        e.preventDefault();
+        if(!revealed) drawFortune();
+      }
+    });
+
+    // 低調控制
+    againBtn.addEventListener("click", () => { resetAll(); drawFortune(); });
+    resetBtn.addEventListener("click", resetAll);
+
+    copyBtn.addEventListener("click", async () => {
+      const text = `${fortuneNo.textContent}｜${fortuneType.textContent}\n${fortuneText.textContent}`;
+      try{
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = "已複製 ✅";
+        setTimeout(()=>copyBtn.textContent="複製籤文", 1200);
+      }catch{
+        alert("瀏覽器不讓我自動複製，請手動選取籤文複製～");
+      }
+    });
+  </script>
+</body>
+</html>
